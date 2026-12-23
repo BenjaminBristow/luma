@@ -29,4 +29,5 @@ output/*
 .idea/
 
 # Windows application packaging
+!LumaMacos.spec
 !LumaWindows.spec
