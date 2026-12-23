@@ -19,7 +19,12 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=[
+        'luma.cli',
+        'pytest',
+        'unittest',
+        'tests',
+    ],
     noarchive=False,
     optimize=0,
 )
