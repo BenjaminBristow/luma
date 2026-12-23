@@ -2,11 +2,11 @@
 
 **A batch photo editor with creative presets, a desktop interface, and a command-line workflow.**
 
-Luma is an open-source Python photo editor designed to make editing multiple photographs consistent and straightforward. Choose from a collection of themed presets, preview the results, and process entire batches of images without having to edit every photograph individually.
+Luma is a Python photo editor designed to make editing multiple photographs consistent and straightforward. Choose from a collection of themed presets, preview the results, and process entire batches of images without having to edit every photograph individually.
 
 The desktop application combines a modern HTML, CSS, and JavaScript interface with a Python image-processing engine. Luma also provides a command-line interface for users who prefer working in the terminal.
 
-**[Download Luma](https://github.com/BenjaminBristow/luma/releases/latest)** · **[View source code](https://github.com/BenjaminBristow/luma)** · **[Report a bug](https://github.com/BenjaminBristow/luma/issues)**
+**[Download Luma](https://github.com/BenjaminBristow/luma/releases/latest)** · **[View source](https://github.com/BenjaminBristow/luma)** · **[Report a bug](https://github.com/BenjaminBristow/luma/issues)**
 
 ---
 
@@ -17,24 +17,49 @@ Pre-built desktop releases are available for macOS and Windows on the [GitHub Re
 ### Windows
 
 1. Open the [latest release](https://github.com/BenjaminBristow/luma/releases/latest).
-2. Download `Luma-Windows.zip`.
-3. Extract the entire ZIP file.
+2. Download **`Luma-Windows.zip`**.
+3. Right-click the downloaded ZIP file and select **Extract All...** to extract the entire archive to a permanent folder (for example, `C:\Users\<YourName>\Apps\Luma` or your Desktop).
 4. Open the extracted `Luma` folder.
-5. Double-click `Luma.exe` to launch the application.
+5. Double-click **`Luma.exe`** to launch the application.
+6. **If Windows SmartScreen appears** (*"Windows protected your PC"*):
+   - Click **More info**.
+   - Click **Run anyway**.
+   *(This warning appears because Luma is not signed with a paid Windows code-signing certificate.)*
+7. *(Optional)* Right-click `Luma.exe` → **Send to** → **Desktop (create shortcut)** or pin it to your taskbar for quick access.
 
-**Important:** Keep `Luma.exe` and its accompanying files together. The executable relies on supporting files included in the extracted folder, so don't move the `.exe` out on its own.
+**Important:** Keep `Luma.exe` and all of its accompanying files together in the extracted folder. The executable relies on supporting files bundled next to it, so do not move `Luma.exe` out on its own.
+
+*Note: On Windows, the desktop interface uses Microsoft Edge **WebView2**, which is pre-installed on almost all Windows 10 and Windows 11 devices. If the window fails to open with a WebView2 error, install the Evergreen Standalone Installer from Microsoft's WebView2 download page.*
+
+---
 
 ### macOS
 
 1. Open the [latest release](https://github.com/BenjaminBristow/luma/releases/latest).
-2. Download `Luma.dmg`.
-3. Open the disk image and follow the installation instructions provided with the release.
+2. Download **`Luma.dmg`** (or **`Luma-macOS.zip`** as an alternative archive).
+3. Open `Luma.dmg` (or extract the ZIP file) and drag **`Luma.app`** into your **Applications** folder.
+4. **First-launch Gatekeeper prompt:** Because Luma is not currently signed and notarized with a paid Apple Developer certificate, macOS Gatekeeper will block it the first time you open it from a browser download. You can allow it in either of two ways:
 
-The release also includes `Luma-macOS.zip` as an alternative archive.
+   **Option A — Terminal (fastest):**
+   Open **Terminal**, paste the following command, and press Enter:
+   ```zsh
+   xattr -dr com.apple.quarantine /Applications/Luma.app
+   ```
+   After running this once, Luma will open normally from Applications or Spotlight.
 
-### Python installation
+   **Option B — System Settings:**
+   1. Try opening `Luma.app` once (it will show a blocked warning—click **Done** / **OK**).
+   2. Open **System Settings** → **Privacy & Security**.
+   3. Scroll down to the **Security** section where Luma is listed and click **Open Anyway**.
+   4. Enter your Mac password if prompted and confirm **Open**.
 
-If you prefer to install Luma through Python rather than use a pre-built desktop release, you can install the package with pip:
+*(You will only need to do this once per newly downloaded version.)*
+
+---
+
+### Python installation (alternative)
+
+If you prefer to install and run Luma through Python rather than using a pre-built desktop release:
 
 ```bash
 pip install luma
@@ -46,29 +71,33 @@ Launch the graphical interface with:
 luma
 ```
 
-To update an existing pip installation:
+To update an existing installation:
 
 ```bash
 pip install --upgrade luma
 ```
 
+*(Note: Use `luma-cli` for the command-line workflow—see below.)*
+
 ---
 
 ## Features
 
-* **41 built-in presets** across cinematic, artistic, vintage, nature, atmospheric, and urban styles.
-* **Desktop graphical interface** with a modern HTML, CSS, and JavaScript frontend.
-* **Drag-and-drop importing** alongside file-picker support.
-* **Before-and-after previews** to compare the original photograph with the selected effect.
-* **Batch processing** to apply a consistent look across multiple images.
-* **Recursive folder processing** for working with larger photo collections.
-* **JPEG, PNG, and WebP support.**
-* **Custom input and output directories** for organising your workflow.
-* **Automatic export folders** to keep edited images organised.
-* **Progress reporting and processing-time measurements** during batch operations.
-* **Per-image error handling** so an individual failed image doesn't stop the rest of a batch.
-* **Command-line interface** for repeatable workflows and terminal-based editing.
-* **Reusable image-processing operations** built around Pillow and NumPy.
+- **41 built-in presets** across cinematic, artistic, vintage, nature, atmospheric, and urban styles.
+- **Desktop graphical interface** with a modern HTML, CSS, and JavaScript frontend.
+- **Drag-and-drop importing** alongside file-picker support.
+- **Before-and-after previews** to compare the original photograph with the selected effect.
+- **Batch processing** to apply a consistent look across multiple images.
+- **Recursive folder processing** for working with larger photo collections.
+- **JPEG, PNG, and WebP support.**
+- **Custom input and output directories** for organising your workflow.
+- **Automatic export folders** to keep edited images organised without overwriting previous runs.
+- **Progress reporting and processing-time measurements** during batch operations.
+- **Per-image error handling** so an individual failed image doesn't stop the rest of a batch.
+- **Command-line interface (`luma-cli`)** for repeatable workflows and terminal-based editing.
+- **Reusable image-processing operations** built around Pillow and NumPy.
+
+---
 
 ## How it works
 
@@ -94,11 +123,9 @@ A preset combines individual adjustments into a complete visual style. For examp
 
 The processor applies the selected operations to each image and handles the batch workflow, while individual operation modules contain the image-adjustment logic.
 
-This separation makes it easier to maintain existing presets, add new styles, and reuse operations without duplicating image-processing code.
+---
 
 ## Using the desktop interface
-
-The typical workflow is:
 
 1. Import photographs using drag-and-drop or the file picker.
 2. Browse the available preset categories.
@@ -107,11 +134,13 @@ The typical workflow is:
 5. Process the selected batch.
 6. Find the edited photographs in the generated export folder.
 
-Luma creates a separate export folder for each batch, helping to keep different edits organised. Existing exports are not intentionally overwritten; when a folder name already exists, Luma creates a numbered alternative.
+Luma creates a separate export folder for each batch, helping to keep different edits organised. Existing exports are not overwritten; when a folder name already exists, Luma creates a numbered alternative.
+
+---
 
 ## Command-line interface
 
-Luma also includes `luma-cli` for users who prefer terminal-based workflows.
+Luma includes `luma-cli` for terminal-based workflows.
 
 ### Apply a preset
 
@@ -119,7 +148,7 @@ Luma also includes `luma-cli` for users who prefer terminal-based workflows.
 luma-cli --cinematic
 ```
 
-Other examples include:
+Other examples:
 
 ```bash
 luma-cli --aurora
@@ -142,9 +171,11 @@ luma-cli --presets
 
 The CLI uses `input/` and `output/` as its default directories when no alternatives are supplied.
 
+---
+
 ## Preset collection
 
-Luma's presets are organised into themed categories.
+Luma's 41 presets are organised into themed categories.
 
 | Category             | Example presets                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------- |
@@ -155,105 +186,50 @@ Luma's presets are organised into themed categories.
 | Weather & Atmosphere | `aurora`, `storm`, `mist`, `fog`, `overcast`, `moonlight`, `twilight`                          |
 | Urban                | `industrial`, `abandoned`, `grunge`, `concrete`, `urban`                                       |
 
-The collection is designed to provide a range of starting points for different photographic moods, rather than requiring users to configure every adjustment manually.
+---
 
 ## Supported image formats
 
-Luma supports the following formats:
+- `.jpg`
+- `.jpeg`
+- `.png`
+- `.webp`
 
-* `.jpg`
-* `.jpeg`
-* `.png`
-* `.webp`
+---
 
 ## Technology stack
 
-Luma combines Python-based image processing with a web-based desktop interface.
-
 | Technology                | Purpose                                 |
 | ------------------------- | --------------------------------------- |
-| Python                    | Application logic and processing        |
+| Python (3.12+)            | Application logic and processing        |
 | Pillow                    | Image loading, manipulation, and export |
 | NumPy                     | Efficient per-pixel calculations        |
 | HTML, CSS, and JavaScript | Desktop interface                       |
 | PyWebView                 | Native application window               |
 | pytest                    | Automated testing                       |
 
-## Development
+---
 
-Contributions, bug reports, and suggestions are welcome.
+## Automated builds & releases
 
-### Requirements
+Luma uses GitHub Actions to automate testing, application builds, and release publishing. Version-tagged releases build the desktop applications for macOS and Windows, package the relevant files, and attach the resulting downloads to the [Releases](https://github.com/BenjaminBristow/luma/releases) page.
 
-* Python 3.12 or newer
-* Git
-* A supported desktop environment for running the graphical interface
+---
 
-### Clone the repository
+## Bug reports & feedback
 
-```bash
-git clone https://github.com/BenjaminBristow/luma.git
-cd luma
-```
+If you encounter a bug or have feedback, please open an issue on the [Issues](https://github.com/BenjaminBristow/luma/issues) page with your operating system, Luma version, and steps to reproduce the problem.
 
-### Create a virtual environment
+*(Please note: Luma is maintained solely by the author and is not accepting outside code contributions.)*
 
-macOS and Linux:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Windows PowerShell:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-### Install the project in editable mode
-
-```bash
-python -m pip install -e .
-```
-
-### Run the application
-
-Graphical interface:
-
-```bash
-luma
-```
-
-Command-line interface:
-
-```bash
-luma-cli --cinematic
-```
-
-### Run the tests
-
-```bash
-python -m pytest
-```
-
-Luma's automated tests help verify the image-processing behaviour and reduce regressions as the project develops.
-
-## Releases
-
-Luma uses GitHub Actions to automate testing, application builds, and release publishing.
-
-Version-tagged releases build the desktop applications for macOS and Windows, package the relevant files, and attach the resulting downloads to the GitHub release.
-
-See [all releases](https://github.com/BenjaminBristow/luma/releases) for available versions and downloads.
+---
 
 ## Licence
 
-Luma is released under the MIT Licence. See [`LICENSE`](LICENSE) for the full terms.
+All rights reserved © 2026 Benjamin Bristow.
+
+This repository is source-available for viewing and reference purposes only. Permission is not granted to use, copy, modify, distribute, sublicense, or sell this software or its source code without prior written permission. See [`LICENSE`](LICENSE) for full details.
 
 ---
 
 **Built by [Benjamin Bristow](https://github.com/BenjaminBristow).**
-
-If you find Luma useful, consider giving the repository a star or opening an issue with feedback and ideas for future improvements.
