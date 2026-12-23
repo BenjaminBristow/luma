@@ -74,8 +74,8 @@
             <span>Input folder</span>
           </button>
           <button class="icon-button" id="refresh-folder" type="button" title="Refresh input folder" aria-label="Refresh input folder">
-          <svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6.8L20 12M4 12l2 5.2A7 7 0 0 0 18.4 15"/></svg>
-        </button>
+            <svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6.8L20 12M4 12l2 5.2A7 7 0 0 0 18.4 15"/></svg>
+          </button>
           <button class="button button-primary" id="add-photos" type="button">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             <span>Add photos</span>
@@ -84,290 +84,287 @@
       </section>
 
       <nav class="workspace-tabs" aria-label="Editing workspace">
-        <button class="workspace-tab is-active" id="preset-tab"
-                type="button" aria-selected="true">Preset editor</button>
-        <button class="workspace-tab" id="manual-tab"
-                type="button" aria-selected="false">Fine Tune</button>
+        <button class="workspace-tab is-active" id="preset-tab" type="button" aria-selected="true">Preset editor</button>
+        <button class="workspace-tab" id="manual-tab" type="button" aria-selected="false">Fine Tune</button>
+        <button class="workspace-tab" id="manage-tab" type="button" aria-selected="false">Presets & folders</button>
       </nav>
 
       <div class="workspace-stage" id="workspace-stage">
-      <section class="workspace-grid">
-        <div class="editor-column">
-          <section class="preview-panel panel">
-            <div class="panel-heading preview-heading">
-              <div>
-                <p class="eyebrow-small">LIVE COMPARISON</p>
-                <h2>Before <span class="heading-slash">/</span> after</h2>
-              </div>
-              <div class="preview-heading-right">
-                <span class="render-status" id="preview-status"><span class="status-dot"></span> Waiting for a photo</span>
-                <span class="preview-badge"><span class="badge-spark">✳</span> PREVIEW</span>
-              </div>
-            </div>
-
-            <div class="comparison-stage" id="comparison-stage">
-              <div class="comparison-empty" id="comparison-empty">
-                <div class="empty-orbit orbit-one"></div>
-                <div class="empty-orbit orbit-two"></div>
-                <div class="empty-icon">
-                  <svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="5"/><circle cx="17" cy="19" r="3.5"/><path d="m8 35 11-10 7 6 5-5 9 9"/></svg>
-                </div>
-                <p class="empty-title">Your next favourite edit starts here.</p>
-                <p class="empty-copy">Choose an input folder or add a few photos to begin.</p>
-                <button class="button button-primary" id="empty-add-photos" type="button">
-                  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-                  Add photos
-                </button>
-              </div>
-
-              <img class="comparison-image before-image" id="before-image" alt="Original photograph" draggable="false">
-              <div class="after-clip" id="after-clip">
-                <img class="comparison-image after-image" id="after-image" alt="Edited photograph" draggable="false">
-              </div>
-
-              <div class="comparison-label before-label" id="before-label">ORIGINAL <span>↙</span></div>
-              <div class="comparison-label after-label" id="after-label"><span>↗</span> EDITED</div>
-
-              <div class="comparison-divider" id="comparison-divider" aria-hidden="true">
-                <span class="divider-knob">
-                  <svg viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg>
-                </span>
-              </div>
-              <input id="comparison-range" class="comparison-range" type="range" min="0" max="100" value="50" aria-label="Compare original and edited image">
-              <div class="preview-bottom-left" id="preview-filename">NO IMAGE SELECTED</div>
-              <div class="preview-bottom-right"><span class="tiny-live-dot"></span> LIVE PREVIEW</div>
-            </div>
-
-            <div class="preview-footer">
-              <div class="preview-hint"><span class="hint-icon">↔</span> Drag the handle to compare your edit</div>
-              <div class="preview-tools">
-                <span class="format-pill" id="file-format">—</span>
-                <span class="footer-divider"></span>
-                <span id="preview-index">FRAME — / —</span>
-              </div>
-            </div>
-          </section>
-
-          <section class="filmstrip-section">
-            <div class="filmstrip-heading">
-              <div class="filmstrip-title-group">
-                <span class="filmstrip-icon">
-                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
-                </span>
+        <section class="workspace-grid">
+          <div class="editor-column">
+            <section class="preview-panel panel">
+              <div class="panel-heading preview-heading">
                 <div>
-                  <h2>Your filmstrip</h2>
-                  <p id="filmstrip-subtitle">Your input folder, all in one place</p>
+                  <p class="eyebrow-small">LIVE COMPARISON</p>
+                  <h2>Before <span class="heading-slash">/</span> after</h2>
+                </div>
+                <div class="preview-heading-right">
+                  <span class="render-status" id="preview-status"><span class="status-dot"></span> Waiting for a photo</span>
+                  <span class="preview-badge"><span class="badge-spark">✳</span> PREVIEW</span>
                 </div>
               </div>
-              <div class="filmstrip-actions">
-                <span id="filmstrip-count">0 FRAMES</span>
-                <button class="text-button" id="clear-photos" type="button">Clear selection <span>×</span></button>
-              </div>
-            </div>
-            <div class="filmstrip-wrap">
-              <button class="carousel-arrow carousel-prev" id="carousel-prev" type="button" aria-label="Scroll photos left">
-                <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-              </button>
-              <div class="filmstrip" id="filmstrip" tabindex="0" aria-label="Input photos carousel">
-                <div class="filmstrip-empty">Your imported images will appear here.</div>
-              </div>
-              <button class="carousel-arrow carousel-next" id="carousel-next" type="button" aria-label="Scroll photos right">
-                <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-              </button>
-            </div>
-          </section>
-        </div>
 
-        <aside class="details-column">
-          <section class="detail-card panel">
-            <div class="detail-card-header">
-              <p class="eyebrow-small">CURRENT LOOK</p>
-              <span class="look-status"><span></span> ACTIVE</span>
-            </div>
-            <div class="look-art" role="img" aria-label="Mountain lake at dusk">
-              <span class="look-art-caption">LANDSCAPE · GOLDEN HOUR</span>
-            </div>
-            <div class="look-info">
-              <span class="look-category" id="active-category">PRESET COLLECTION</span>
-              <h3 id="active-preset-name">Choose your look</h3>
-              <p id="active-preset-description">Select a preset to see its effect on your photograph.</p>
-            </div>
-            <div class="detail-divider"></div>
-            <div class="metadata-list">
-              <div><span>Input folder</span><strong id="folder-name">Not selected</strong></div>
-              <div><span>Selected image</span><strong id="selected-image-name">—</strong></div>
-              <div><span>Images loaded</span><strong id="loaded-image-count">0</strong></div>
-            </div>
-          </section>
-
-          <section class="export-card panel">
-            <div class="export-topline">
-              <span class="export-icon">
-                <svg viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-              </span>
-              <span class="export-kicker">READY WHEN YOU ARE</span>
-            </div>
-            <h3>Make it official.</h3>
-            <p>Apply this look to every photo in your selection and save the finished set.</p>
-
-            <div class="export-progress" id="export-progress-wrap" hidden>
-              <div class="progress-label"><span id="export-status">Preparing export…</span><strong id="export-percent">0%</strong></div>
-              <div class="progress-track"><span id="export-progress-bar"></span></div>
-            </div>
-
-            <button class="button button-export" id="export-photos" type="button" disabled>
-              <span>Export photos</span>
-              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </button>
-
-            <details class="advanced-settings">
-              <summary>Advanced settings</summary>
-              <div class="export-options">
-                <div class="export-field">
-                  <label for="preset-export-folder-input">Output folder</label>
-                  <div class="export-folder-row">
-                    <input
-                      id="preset-export-folder-input"
-                      type="text"
-                      placeholder="Default (Luma_Output/)"
-                      readonly
-                    >
-                    <button class="button button-secondary" id="preset-choose-export-folder" type="button">Browse</button>
-                    <button class="icon-button" id="preset-clear-export-folder" type="button" title="Reset to default folder" aria-label="Reset output folder">×</button>
+              <div class="comparison-stage" id="comparison-stage">
+                <div class="comparison-empty" id="comparison-empty">
+                  <div class="empty-icon">
+                    <svg viewBox="0 0 48 48"><rect x="6" y="8" width="36" height="32" rx="5"/><circle cx="17" cy="19" r="3.5"/><path d="m8 35 11-10 7 6 5-5 9 9"/></svg>
                   </div>
-                  <p class="export-path-hint" id="preset-export-path-hint">Saving to: Default (Luma_Output/)</p>
+                  <p class="empty-title">Your next favourite edit starts here.</p>
+                  <p class="empty-copy">Choose an input folder or add a few photos to begin.</p>
+                  <button class="button button-primary" id="empty-add-photos" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    Add photos
+                  </button>
                 </div>
 
-                <div class="export-field">
-                  <label for="preset-export-folder-name-input">Folder name</label>
-                  <input
-                    id="preset-export-folder-name-input"
-                    type="text"
-                    placeholder="Auto-generated folder name"
-                  >
+                <img class="comparison-image before-image" id="before-image" alt="Original photograph" draggable="false">
+                <div class="after-clip" id="after-clip">
+                  <img class="comparison-image after-image" id="after-image" alt="Edited photograph" draggable="false">
                 </div>
 
-                <div class="export-field">
-                  <label for="preset-export-name-input">Filename / prefix</label>
-                  <input
-                    id="preset-export-name-input"
-                    type="text"
-                    placeholder="Keep original filenames"
-                  >
+                <div class="comparison-label before-label" id="before-label">ORIGINAL <span>↙</span></div>
+                <div class="comparison-label after-label" id="after-label"><span>↗</span> EDITED</div>
+
+                <div class="comparison-divider" id="comparison-divider" aria-hidden="true">
+                  <span class="divider-knob">
+                    <svg viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg>
+                  </span>
+                </div>
+                <input id="comparison-range" class="comparison-range" type="range" min="0" max="100" value="50" aria-label="Compare original and edited image">
+                <div class="preview-bottom-left" id="preview-filename">NO IMAGE SELECTED</div>
+                <div class="preview-bottom-right"><span class="tiny-live-dot"></span> LIVE PREVIEW</div>
+              </div>
+
+              <div class="preview-footer">
+                <div class="preview-hint"><span class="hint-icon">↔</span> Drag the handle to compare your edit</div>
+                <div class="preview-tools">
+                  <span class="format-pill" id="file-format">—</span>
+                  <span class="footer-divider"></span>
+                  <span id="preview-index">FRAME — / —</span>
                 </div>
               </div>
-            </details>
-
-            <button class="open-output-button" id="open-output" type="button">
-              Open export folder <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>
-            </button>
-          </section>
-
-          <div class="tip-card">
-            <span class="tip-icon">✳</span>
-            <p><strong>A little tip</strong><br>Subtle edits often make the strongest photographs. Use the comparison slider to keep your look balanced.</p>
-          </div>
-        </aside>
-      </section>
-
-      <section class="manual-workspace" id="manual-workspace" hidden>
-        <div class="manual-heading">
-          <div>
-            <p class="eyebrow-small">YOUR EDIT, YOUR WAY</p>
-            <h2>Manual <span>edit.</span></h2>
-            <p>Start with any preset, then fine-tune every adjustment.</p>
-          </div>
-        </div>
-
-        <div class="manual-layout">
-          <div class="manual-editor-column">
-          <section class="manual-preview-panel panel">
-            <div class="panel-heading">
-              <div>
-                <p class="eyebrow-small">LIVE COMPARISON</p>
-                <h2>Before <span class="heading-slash">/</span> after</h2>
-              </div>
-              <span class="render-status" id="manual-preview-status">Waiting for a photo</span>
-            </div>
-            <div class="manual-preview-stage" id="manual-preview-stage">
-              <div class="manual-preview-empty" id="manual-preview-empty">
-                Choose an input folder or add photos to begin.
-              </div>
-              <img id="manual-before" class="manual-image" alt="Original photograph">
-              <img id="manual-after" class="manual-image manual-after" alt="Edited photograph">
-              <div class="manual-divider" id="manual-divider" aria-hidden="true"><span>↔</span></div>
-              <span class="manual-image-label manual-original-label">ORIGINAL</span>
-              <span class="manual-image-label manual-edited-label">EDITED</span>
-            </div>
-            <p class="manual-photo-caption" id="manual-photo-name">No image selected</p>
-          </section>
-          </div>
-
-          <aside class="manual-sidebar">
-            <section class="manual-adjustments-panel panel">
-              <div class="manual-selectors">
-                <p class="eyebrow-small">START WITH A PRESET</p>
-                <label for="manual-category">Category</label>
-                <select id="manual-category"></select>
-                <label for="manual-preset">Preset</label>
-                <select id="manual-preset"></select>
-                <p class="manual-help">Changing the preset resets these adjustments to its original settings.</p>
-              </div>
-              <div id="manual-sliders"></div>
             </section>
 
-            <section class="manual-sidebar-export panel">
-              <p class="eyebrow-small">EXPORT</p>
-              <h3>Export photos</h3>
+            <section class="filmstrip-section">
+              <div class="filmstrip-heading">
+                <div class="filmstrip-title-group">
+                  <span class="filmstrip-icon">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
+                  </span>
+                  <div>
+                    <h2>Your filmstrip</h2>
+                    <p id="filmstrip-subtitle">Your input folder, all in one place</p>
+                  </div>
+                </div>
+                <div class="filmstrip-actions">
+                  <span id="filmstrip-count">0 FRAMES</span>
+                  <button class="text-button" id="clear-photos" type="button">Clear selection <span>×</span></button>
+                </div>
+              </div>
+              <div class="filmstrip-wrap">
+                <button class="carousel-arrow carousel-prev" id="carousel-prev" type="button" aria-label="Scroll photos left">
+                  <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="filmstrip" id="filmstrip" tabindex="0" aria-label="Input photos carousel">
+                  <div class="filmstrip-empty">Your imported images will appear here.</div>
+                </div>
+                <button class="carousel-arrow carousel-next" id="carousel-next" type="button" aria-label="Scroll photos right">
+                  <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+            </section>
+          </div>
 
-              <button class="button button-primary" id="manual-export-bottom" type="button" disabled>
-                Export photos
+          <aside class="details-column">
+            <section class="detail-card panel">
+              <div class="detail-card-header">
+                <p class="eyebrow-small">CURRENT LOOK</p>
+                <span class="look-status"><span></span> ACTIVE</span>
+              </div>
+              <div class="look-art" role="img" aria-label="Mountain lake at dusk">
+                <span class="look-art-caption">LANDSCAPE · GOLDEN HOUR</span>
+              </div>
+              <div class="look-info">
+                <span class="look-category" id="active-category">PRESET COLLECTION</span>
+                <h3 id="active-preset-name">Choose your look</h3>
+                <p id="active-preset-description">Select a preset to see its effect on your photograph.</p>
+              </div>
+              <div class="detail-divider"></div>
+              <div class="metadata-list">
+                <div><span>Input folder</span><strong id="folder-name">Not selected</strong></div>
+                <div><span>Selected image</span><strong id="selected-image-name">—</strong></div>
+                <div><span>Images loaded</span><strong id="loaded-image-count">0</strong></div>
+              </div>
+            </section>
+
+            <section class="export-card panel">
+              <div class="export-topline">
+                <span class="export-icon">
+                  <svg viewBox="0 0 24 24"><path d="M12 16V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+                </span>
+                <span class="export-kicker">READY WHEN YOU ARE</span>
+              </div>
+              <h3>Make it official.</h3>
+              <p>Apply this look to every photo in your selection and save the finished set.</p>
+
+              <div class="export-progress" id="export-progress-wrap" hidden>
+                <div class="progress-label"><span id="export-status">Preparing export…</span><strong id="export-percent">0%</strong></div>
+                <div class="progress-track"><span id="export-progress-bar"></span></div>
+              </div>
+
+              <button class="button button-export" id="export-photos" type="button" disabled>
+                <span>Export photos</span>
+                <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
 
               <details class="advanced-settings">
                 <summary>Advanced settings</summary>
                 <div class="export-options">
                   <div class="export-field">
-                    <label for="export-folder-input">Output folder</label>
+                    <label for="preset-export-folder-input">Output folder</label>
                     <div class="export-folder-row">
-                      <input
-                        id="export-folder-input"
-                        type="text"
-                        placeholder="Default (Luma_Output/)"
-                        readonly
-                      >
-                      <button class="button button-secondary" id="choose-export-folder" type="button">Browse</button>
-                      <button class="icon-button" id="clear-export-folder" type="button" title="Reset to default folder" aria-label="Reset output folder">×</button>
+                      <input id="preset-export-folder-input" type="text" placeholder="Default (Luma_Output/)" readonly>
+                      <button class="button button-secondary" id="preset-choose-export-folder" type="button">Browse</button>
+                      <button class="icon-button" id="preset-clear-export-folder" type="button" title="Reset to default folder" aria-label="Reset output folder">×</button>
                     </div>
-                    <p class="export-path-hint" id="export-path-hint">Saving to: Default (Luma_Output/)</p>
+                    <p class="export-path-hint" id="preset-export-path-hint">Saving to: Default (Luma_Output/)</p>
                   </div>
 
                   <div class="export-field">
-                    <label for="export-folder-name-input">Folder name</label>
-                    <input
-                      id="export-folder-name-input"
-                      type="text"
-                      placeholder="Auto-generated folder name"
-                    >
+                    <label for="preset-export-folder-name-input">Folder name</label>
+                    <input id="preset-export-folder-name-input" type="text" placeholder="Auto-generated folder name">
                   </div>
 
                   <div class="export-field">
-                    <label for="export-name-input">Filename / prefix</label>
-                    <input
-                      id="export-name-input"
-                      type="text"
-                      placeholder="Keep original filenames"
-                    >
+                    <label for="preset-export-name-input">Filename / prefix</label>
+                    <input id="preset-export-name-input" type="text" placeholder="Keep original filenames">
                   </div>
                 </div>
               </details>
 
-              <p>Exports the full batch with the selected preset and your adjustments.</p>
+              <button class="open-output-button" id="open-output" type="button">
+                Open export folder <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>
+              </button>
             </section>
-          </aside>
 
-        </div>
-      </section>
+            <div class="tip-card">
+              <span class="tip-icon">✳</span>
+              <p><strong>A little tip</strong><br>Subtle edits often make the strongest photographs. Use the comparison slider to keep your look balanced.</p>
+            </div>
+          </aside>
+        </section>
+
+        <section class="manual-workspace" id="manual-workspace" hidden>
+          <div class="manual-heading">
+            <div>
+              <p class="eyebrow-small">YOUR EDIT, YOUR WAY</p>
+              <h2>Manual <span>edit.</span></h2>
+              <p>Start with any preset, then fine-tune every adjustment.</p>
+            </div>
+            <button class="button button-secondary" id="open-save-preset" type="button">
+              <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+              <span>Save preset</span>
+            </button>
+          </div>
+
+          <div class="manual-layout">
+            <div class="manual-editor-column">
+              <section class="manual-preview-panel panel">
+                <div class="panel-heading">
+                  <div>
+                    <p class="eyebrow-small">LIVE COMPARISON</p>
+                    <h2>Before <span class="heading-slash">/</span> after</h2>
+                  </div>
+                  <span class="render-status" id="manual-preview-status">Waiting for a photo</span>
+                </div>
+                <div class="manual-preview-stage" id="manual-preview-stage">
+                  <div class="manual-preview-empty" id="manual-preview-empty">
+                    Choose an input folder or add photos to begin.
+                  </div>
+                  <img id="manual-before" class="manual-image" alt="Original photograph">
+                  <img id="manual-after" class="manual-image manual-after" alt="Edited photograph">
+                  <div class="manual-divider" id="manual-divider" aria-hidden="true"><span>↔</span></div>
+                  <span class="manual-image-label manual-original-label">ORIGINAL</span>
+                  <span class="manual-image-label manual-edited-label">EDITED</span>
+                </div>
+                <p class="manual-photo-caption" id="manual-photo-name">No image selected</p>
+              </section>
+            </div>
+
+            <aside class="manual-sidebar">
+              <section class="manual-adjustments-panel panel">
+                <div class="manual-selectors">
+                  <p class="eyebrow-small">START WITH A PRESET</p>
+                  <label for="manual-category">Category</label>
+                  <select id="manual-category"></select>
+                  <label for="manual-preset">Preset</label>
+                  <select id="manual-preset"></select>
+                  <p class="manual-help">Changing the preset resets these adjustments to its original settings.</p>
+                </div>
+                <div id="manual-sliders"></div>
+              </section>
+
+              <section class="manual-sidebar-export panel">
+                <p class="eyebrow-small">EXPORT</p>
+                <h3>Export photos</h3>
+
+                <button class="button button-primary" id="manual-export-bottom" type="button" disabled>
+                  Export photos
+                </button>
+
+                <details class="advanced-settings">
+                  <summary>Advanced settings</summary>
+                  <div class="export-options">
+                    <div class="export-field">
+                      <label for="export-folder-input">Output folder</label>
+                      <div class="export-folder-row">
+                        <input id="export-folder-input" type="text" placeholder="Default (Luma_Output/)" readonly>
+                        <button class="button button-secondary" id="choose-export-folder" type="button">Browse</button>
+                        <button class="icon-button" id="clear-export-folder" type="button" title="Reset to default folder" aria-label="Reset output folder">×</button>
+                      </div>
+                      <p class="export-path-hint" id="export-path-hint">Saving to: Default (Luma_Output/)</p>
+                    </div>
+
+                    <div class="export-field">
+                      <label for="export-folder-name-input">Folder name</label>
+                      <input id="export-folder-name-input" type="text" placeholder="Auto-generated folder name">
+                    </div>
+
+                    <div class="export-field">
+                      <label for="export-name-input">Filename / prefix</label>
+                      <input id="export-name-input" type="text" placeholder="Keep original filenames">
+                    </div>
+                  </div>
+                </details>
+
+                <p>Exports the full batch with the selected preset and your adjustments.</p>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="manage-workspace" id="manage-workspace" hidden>
+          <div class="manage-heading">
+            <div>
+              <p class="eyebrow-small">LOCAL LIBRARY</p>
+              <h2>Presets & <span>folders.</span></h2>
+              <p>Organise your custom looks by dragging presets between folders. Saved safely outside the app so GitHub updates won’t erase them.</p>
+            </div>
+            <div class="manage-heading-actions">
+              <div class="new-folder-inline">
+                <input id="new-folder-input" type="text" placeholder="New folder name…" maxlength="48">
+                <button class="button button-primary" id="create-folder-btn" type="button">
+                  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>Create folder</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="storage-path-banner" id="user-presets-path-banner">Stored locally at: Pictures/Luma/user_presets.json</p>
+
+          <div class="manage-folders-grid" id="manage-folders-grid"></div>
+        </section>
       </div>
 
       <footer class="app-footer">
@@ -376,6 +373,42 @@
         <span class="footer-shortcut">MADE FOR THE MOMENT <span>✳</span></span>
       </footer>
     </main>
+
+    <!-- Save Preset Modal -->
+    <div class="modal-backdrop" id="save-preset-modal" hidden>
+      <div class="modal-card panel" role="dialog" aria-modal="true" aria-labelledby="save-preset-title">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow-small">CUSTOM PRESET</p>
+            <h3 id="save-preset-title">Save your look</h3>
+          </div>
+          <button class="icon-button" id="close-save-preset" type="button" aria-label="Close modal">×</button>
+        </div>
+
+        <form id="save-preset-form" class="modal-body">
+          <div class="export-field">
+            <label for="save-preset-name">Preset name</label>
+            <input id="save-preset-name" type="text" placeholder="e.g. Golden Coast" required maxlength="60">
+          </div>
+
+          <div class="export-field">
+            <label for="save-preset-folder">Save to folder</label>
+            <select id="save-preset-folder"></select>
+            <p class="modal-hint">Custom presets can only be stored inside a user-made folder.</p>
+          </div>
+
+          <div class="modal-create-folder-row">
+            <input id="modal-new-folder-name" type="text" placeholder="Or create a new folder…">
+            <button class="button button-secondary" id="modal-create-folder-btn" type="button">Add folder</button>
+          </div>
+
+          <div class="modal-actions">
+            <button class="button button-secondary" id="cancel-save-preset" type="button">Cancel</button>
+            <button class="button button-primary" id="confirm-save-preset" type="submit">Save preset</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   </div>

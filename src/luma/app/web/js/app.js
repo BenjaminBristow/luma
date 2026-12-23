@@ -46,7 +46,9 @@
     toastRegion: $("#toast-region"),
     presetTab: $("#preset-tab"),
     manualTab: $("#manual-tab"),
+    manageTab: $("#manage-tab"),
     manualWorkspace: $("#manual-workspace"),
+    manageWorkspace: $("#manage-workspace"),
     presetWorkspace: $(".workspace-grid"),
     presetControls: $(".preset-controls"),
     toolbarSeparator: $(".toolbar-separator"),
@@ -85,6 +87,20 @@
       $("#preset-clear-export-folder"),
       $("#clear-export-folder"),
     ].filter(Boolean),
+    // Preset manager & modal
+    openSavePreset: $("#open-save-preset"),
+    savePresetModal: $("#save-preset-modal"),
+    closeSavePreset: $("#close-save-preset"),
+    cancelSavePreset: $("#cancel-save-preset"),
+    savePresetForm: $("#save-preset-form"),
+    savePresetName: $("#save-preset-name"),
+    savePresetFolder: $("#save-preset-folder"),
+    modalNewFolderName: $("#modal-new-folder-name"),
+    modalCreateFolderBtn: $("#modal-create-folder-btn"),
+    newFolderInput: $("#new-folder-input"),
+    createFolderBtn: $("#create-folder-btn"),
+    manageFoldersGrid: $("#manage-folders-grid"),
+    userPresetsPathBanner: $("#user-presets-path-banner"),
   };
 
   const state = {
@@ -94,6 +110,9 @@
     selectedIndex: 0,
     categories: [],
     presets: {},
+    userFolders: [],
+    userPresets: [],
+    userPresetsPath: "",
     selectedPreset: null,
     processing: false,
     lastPreview: null,
@@ -107,6 +126,7 @@
     selectedExportFolder: "",
     customExportFolderName: "",
     customExportName: "",
+    draggedPresetName: null,
   };
 
   let previewRequestId = 0;
@@ -182,6 +202,20 @@
       )
     );
     return matchingCategory || state.categories[0] || "";
+  }
+
+  function applyPresetsPayload(payload) {
+    if (!payload) return;
+    if (Array.isArray(payload.categories)) state.categories = payload.categories;
+    if (payload.presets) state.presets = payload.presets;
+    if (Array.isArray(payload.user_folders)) state.userFolders = payload.user_folders;
+    if (Array.isArray(payload.user_presets)) state.userPresets = payload.user_presets;
+    if (payload.user_presets_path) state.userPresetsPath = payload.user_presets_path;
+
+    renderPresetControls();
+    populateManualSelectors();
+    renderManageWorkspace();
+    populateSavePresetFolders();
   }
 
   function syncExportInputs() {
@@ -336,15 +370,9 @@
       const visibleRight = visibleLeft + strip.clientWidth;
 
       if (cardRect.left < visibleLeft) {
-        strip.scrollTo({
-          left: strip.scrollLeft + cardRect.left - visibleLeft,
-          behavior: "smooth",
-        });
+        strip.scrollTo({ left: strip.scrollLeft + cardRect.left - visibleLeft, behavior: "smooth" });
       } else if (cardRect.right > visibleRight) {
-        strip.scrollTo({
-          left: strip.scrollLeft + cardRect.right - visibleRight,
-          behavior: "smooth",
-        });
+        strip.scrollTo({ left: strip.scrollLeft + cardRect.right - visibleRight, behavior: "smooth" });
       }
     }
   }
@@ -466,13 +494,10 @@
     state.defaultOutputFolder = initial.output_folder || state.defaultOutputFolder;
     state.photos = Array.isArray(initial.photos) ? initial.photos : [];
     state.selectedIndex = Number.isInteger(initial.selected_index) ? initial.selected_index : 0;
-    state.categories = Array.isArray(initial.categories) ? initial.categories : [];
-    state.presets = initial.presets || {};
     state.selectedPreset = initial.selected_preset || null;
 
     if (initial.processing) updateProcessingUI(initial.processing);
-    renderPresetControls();
-    populateManualSelectors();
+    applyPresetsPayload(initial);
     renderFilmstrip();
     renderPhotoDetails();
     syncExportInputs();
@@ -502,6 +527,408 @@
       showToast(error.message || "Could not initialise Luma.", true);
     }
   }
+
+  // ---------------------------------------------------------
+  // Workspace Switching (Preset editor / Fine Tune / Presets & folders)
+  // ---------------------------------------------------------
+
+  const tabOrder = ["preset", "manual", "manage"];
+
+  function workspaceElementFor(name) {
+    if (name === "manual") return elements.manualWorkspace;
+    if (name === "manage") return elements.manageWorkspace;
+    return elements.presetWorkspace;
+  }
+
+  async function switchWorkspace(destination) {
+    if (!tabOrder.includes(destination) || state.activeWorkspace === destination) return;
+
+    const currentName = state.activeWorkspace;
+    const outgoing = workspaceElementFor(currentName);
+    const incoming = workspaceElementFor(destination);
+    const movingForward = tabOrder.indexOf(destination) > tabOrder.indexOf(currentName);
+
+    state.activeWorkspace = destination;
+
+    // Move filmstrip and progress bar to whichever editing tab is active
+    const filmstrip = document.querySelector(".filmstrip-section");
+    const manualColumn = document.querySelector(".manual-editor-column");
+    const presetPreview = document.querySelector(".preview-panel");
+    if (filmstrip && manualColumn && presetPreview) {
+      if (destination === "manual") {
+        manualColumn.appendChild(filmstrip);
+      } else if (destination === "preset") {
+        presetPreview.insertAdjacentElement("afterend", filmstrip);
+      }
+    }
+
+    const progress = elements.exportProgressWrap;
+    const manualExportArea = document.querySelector(".manual-sidebar-export");
+    if (progress && manualExportArea) {
+      if (destination === "manual") {
+        manualExportArea.appendChild(progress);
+        manualExportArea.insertBefore(progress, elements.manualExportBottom.nextElementSibling);
+      } else if (destination === "preset") {
+        elements.exportButton.parentElement.insertBefore(progress, elements.exportButton);
+      }
+    }
+
+    elements.presetTab.classList.toggle("is-active", destination === "preset");
+    elements.manualTab.classList.toggle("is-active", destination === "manual");
+    elements.manageTab.classList.toggle("is-active", destination === "manage");
+    elements.presetTab.setAttribute("aria-selected", String(destination === "preset"));
+    elements.manualTab.setAttribute("aria-selected", String(destination === "manual"));
+    elements.manageTab.setAttribute("aria-selected", String(destination === "manage"));
+
+    incoming.hidden = false;
+
+    const stage = document.querySelector("#workspace-stage");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const canAnimate = stage
+      && typeof incoming.animate === "function"
+      && typeof outgoing.animate === "function"
+      && !reduceMotion;
+
+    if (canAnimate) {
+      stage.dataset.transitioning = "true";
+      elements.presetTab.disabled = true;
+      elements.manualTab.disabled = true;
+      elements.manageTab.disabled = true;
+
+      const enterFrom = movingForward ? "translateX(100%)" : "translateX(-100%)";
+      const leaveTo = movingForward ? "translateX(-100%)" : "translateX(100%)";
+
+      const entering = incoming.animate(
+        [{ transform: enterFrom, opacity: 0 }, { transform: "translateX(0)", opacity: 1 }],
+        { duration: 360, easing: "cubic-bezier(0.22, 0.75, 0.25, 1)" }
+      );
+      const leaving = outgoing.animate(
+        [{ transform: "translateX(0)", opacity: 1 }, { transform: leaveTo, opacity: 0 }],
+        { duration: 360, easing: "cubic-bezier(0.22, 0.75, 0.25, 1)" }
+      );
+
+      await Promise.all([
+        entering.finished.catch(() => {}),
+        leaving.finished.catch(() => {}),
+      ]);
+
+      outgoing.hidden = true;
+      entering.cancel();
+      leaving.cancel();
+      stage.dataset.transitioning = "false";
+      elements.presetTab.disabled = false;
+      elements.manualTab.disabled = false;
+      elements.manageTab.disabled = false;
+    } else {
+      outgoing.hidden = true;
+    }
+
+    if (destination === "manual") {
+      bindManualImageComparison();
+      requestManualPreview();
+    } else if (destination === "manage") {
+      renderManageWorkspace();
+    }
+  }
+
+  // ---------------------------------------------------------
+  // User Presets Manager & Drag-and-Drop
+  // ---------------------------------------------------------
+
+  function populateSavePresetFolders(selectedFolder = null) {
+    if (!elements.savePresetFolder) return;
+    elements.savePresetFolder.replaceChildren();
+    if (!state.userFolders.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "Create a folder below first…";
+      elements.savePresetFolder.appendChild(opt);
+      elements.savePresetFolder.disabled = true;
+      return;
+    }
+    elements.savePresetFolder.disabled = false;
+    state.userFolders.forEach((folder) => {
+      const opt = document.createElement("option");
+      opt.value = folder;
+      opt.textContent = folder;
+      elements.savePresetFolder.appendChild(opt);
+    });
+    if (selectedFolder && state.userFolders.includes(selectedFolder)) {
+      elements.savePresetFolder.value = selectedFolder;
+    }
+  }
+
+  function openSavePresetModal() {
+    populateSavePresetFolders();
+    const active = currentPreset();
+    elements.savePresetName.value = active ? `${active.display_name || displayName(active.name)} Edit` : "";
+    elements.modalNewFolderName.value = "";
+    elements.savePresetModal.hidden = false;
+    window.setTimeout(() => elements.savePresetName.focus(), 30);
+  }
+
+  function closeSavePresetModal() {
+    elements.savePresetModal.hidden = true;
+  }
+
+  async function createUserFolderByName(name) {
+    const cleaned = String(name || "").trim();
+    if (!cleaned) {
+      showToast("Enter a folder name first.", true);
+      return null;
+    }
+    try {
+      const result = await callApi("create_user_folder", cleaned);
+      if (!result?.success) {
+        showToast(result?.error || "Could not create folder.", true);
+        return null;
+      }
+      applyPresetsPayload(result);
+      showToast(`Created folder "${result.folder}".`);
+      return result.folder;
+    } catch (error) {
+      showToast(error.message || "Could not create folder.", true);
+      return null;
+    }
+  }
+
+  async function handleSavePresetSubmit(event) {
+    event.preventDefault();
+    const name = elements.savePresetName.value.trim();
+    const folder = elements.savePresetFolder.value;
+    if (!name) {
+      showToast("Please enter a preset name.", true);
+      return;
+    }
+    if (!folder) {
+      showToast("Please create or select a user-made folder first.", true);
+      return;
+    }
+
+    try {
+      const result = await callApi(
+        "save_user_preset",
+        name,
+        folder,
+        JSON.parse(JSON.stringify(state.manualSettings || {}))
+      );
+      if (!result?.success) {
+        showToast(result?.error || "Could not save preset.", true);
+        return;
+      }
+      state.selectedPreset = result.preset_name;
+      applyPresetsPayload(result);
+      closeSavePresetModal();
+      showToast(`Saved "${name}" to ${folder}.`);
+    } catch (error) {
+      showToast(error.message || "Could not save preset.", true);
+    }
+  }
+
+  function renderManageWorkspace() {
+    if (!elements.manageFoldersGrid) return;
+    if (elements.userPresetsPathBanner && state.userPresetsPath) {
+      elements.userPresetsPathBanner.textContent = `Stored locally at: ${state.userPresetsPath}`;
+    }
+
+    elements.manageFoldersGrid.replaceChildren();
+
+    if (!state.userFolders.length) {
+      const empty = document.createElement("div");
+      empty.className = "manage-empty-state";
+      const h3 = document.createElement("h3");
+      h3.textContent = "No custom folders yet";
+      const p = document.createElement("p");
+      p.textContent = "Create a folder above, then save edits from Fine Tune or drag presets between folders to organise your looks.";
+      empty.append(h3, p);
+      elements.manageFoldersGrid.appendChild(empty);
+      return;
+    }
+
+    state.userFolders.forEach((folderName) => {
+      const card = document.createElement("section");
+      card.className = "folder-card panel";
+      card.dataset.folder = folderName;
+
+      // Drag-over / drop handlers on the folder card
+      card.addEventListener("dragover", (event) => {
+        if (!state.draggedPresetName) return;
+        event.preventDefault();
+        card.classList.add("is-drop-target");
+      });
+      card.addEventListener("dragleave", (event) => {
+        if (!card.contains(event.relatedTarget)) {
+          card.classList.remove("is-drop-target");
+        }
+      });
+      card.addEventListener("drop", async (event) => {
+        event.preventDefault();
+        card.classList.remove("is-drop-target");
+        const presetKey = state.draggedPresetName || event.dataTransfer?.getData("text/plain");
+        state.draggedPresetName = null;
+        if (!presetKey) return;
+        try {
+          const result = await callApi("move_user_preset", presetKey, folderName);
+          if (!result?.success) {
+            showToast(result?.error || "Could not move preset.", true);
+            return;
+          }
+          applyPresetsPayload(result);
+          showToast(`Moved preset to "${folderName}".`);
+        } catch (error) {
+          showToast(error.message || "Could not move preset.", true);
+        }
+      });
+
+      const items = state.userPresets.filter((p) => p.folder === folderName);
+
+      const header = document.createElement("div");
+      header.className = "folder-card-header";
+
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "folder-card-title";
+      const h3 = document.createElement("h3");
+      h3.textContent = folderName;
+      const badge = document.createElement("span");
+      badge.className = "folder-count-badge";
+      badge.textContent = `${items.length}`;
+      titleWrap.append(h3, badge);
+
+      const actions = document.createElement("div");
+      actions.className = "folder-card-actions";
+
+      const renameBtn = document.createElement("button");
+      renameBtn.type = "button";
+      renameBtn.className = "icon-button";
+      renameBtn.title = "Rename folder";
+      renameBtn.textContent = "✎";
+      renameBtn.addEventListener("click", async () => {
+        const nextName = window.prompt(`Rename folder "${folderName}":`, folderName);
+        if (!nextName || nextName.trim() === folderName) return;
+        try {
+          const result = await callApi("rename_user_folder", folderName, nextName.trim());
+          if (!result?.success) {
+            showToast(result?.error || "Could not rename folder.", true);
+            return;
+          }
+          applyPresetsPayload(result);
+          showToast(`Renamed folder to "${nextName.trim()}".`);
+        } catch (error) {
+          showToast(error.message || "Could not rename folder.", true);
+        }
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "icon-button";
+      delBtn.title = "Delete folder";
+      delBtn.textContent = "×";
+      delBtn.addEventListener("click", async () => {
+        const msg = items.length
+          ? `Delete "${folderName}" and its ${items.length} preset(s)?`
+          : `Delete empty folder "${folderName}"?`;
+        if (!window.confirm(msg)) return;
+        try {
+          const result = await callApi("delete_user_folder", folderName);
+          if (!result?.success) {
+            showToast(result?.error || "Could not delete folder.", true);
+            return;
+          }
+          applyPresetsPayload(result);
+          showToast(`Deleted folder "${folderName}".`);
+        } catch (error) {
+          showToast(error.message || "Could not delete folder.", true);
+        }
+      });
+
+      actions.append(renameBtn, delBtn);
+      header.append(titleWrap, actions);
+
+      const list = document.createElement("div");
+      list.className = "preset-drop-list";
+
+      if (!items.length) {
+        const dropHint = document.createElement("div");
+        dropHint.className = "folder-empty-drop";
+        dropHint.textContent = "Drop presets here";
+        list.appendChild(dropHint);
+      } else {
+        items.forEach((preset) => {
+          const chip = document.createElement("div");
+          chip.className = "user-preset-chip";
+          chip.draggable = true;
+          chip.dataset.preset = preset.name;
+
+          chip.addEventListener("dragstart", (event) => {
+            state.draggedPresetName = preset.name;
+            chip.classList.add("is-dragging");
+            event.dataTransfer?.setData("text/plain", preset.name);
+            event.dataTransfer.effectAllowed = "move";
+          });
+          chip.addEventListener("dragend", () => {
+            state.draggedPresetName = null;
+            chip.classList.remove("is-dragging");
+            document.querySelectorAll(".folder-card.is-drop-target").forEach((el) => {
+              el.classList.remove("is-drop-target");
+            });
+          });
+
+          const info = document.createElement("div");
+          info.className = "user-preset-chip-info";
+          const grip = document.createElement("span");
+          grip.className = "drag-grip";
+          grip.textContent = "⋮⋮";
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "user-preset-chip-name";
+          nameSpan.textContent = preset.display_name;
+          info.append(grip, nameSpan);
+
+          const chipActions = document.createElement("div");
+          chipActions.className = "user-preset-chip-actions";
+
+          const useBtn = document.createElement("button");
+          useBtn.type = "button";
+          useBtn.textContent = "Use";
+          useBtn.title = "Apply this preset";
+          useBtn.addEventListener("click", async () => {
+            await changePreset(preset.name);
+            await switchWorkspace("preset");
+          });
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "delete-chip-btn";
+          removeBtn.textContent = "×";
+          removeBtn.title = "Delete preset";
+          removeBtn.addEventListener("click", async () => {
+            if (!window.confirm(`Delete preset "${preset.display_name}"?`)) return;
+            try {
+              const result = await callApi("delete_user_preset", preset.name);
+              if (!result?.success) {
+                showToast(result?.error || "Could not delete preset.", true);
+                return;
+              }
+              applyPresetsPayload(result);
+              showToast(`Deleted "${preset.display_name}".`);
+            } catch (error) {
+              showToast(error.message || "Could not delete preset.", true);
+            }
+          });
+
+          chipActions.append(useBtn, removeBtn);
+          chip.append(info, chipActions);
+          list.appendChild(chip);
+        });
+      }
+
+      card.append(header, list);
+      elements.manageFoldersGrid.appendChild(card);
+    });
+  }
+
+  // ---------------------------------------------------------
+  // Existing actions
+  // ---------------------------------------------------------
 
   async function chooseFolder() {
     if (state.processing) return;
@@ -650,7 +1077,7 @@
         }
       }
     } catch (_) {
-      // A transient bridge hiccup shouldn't interrupt the UI.
+      // ignore transient hiccups
     }
   }
 
@@ -709,116 +1136,6 @@
       ],
     },
   ];
-
-  async function setManualWorkspace(name) {
-    const manual = name === "manual";
-    const destination = manual ? "manual" : "preset";
-
-    if (state.activeWorkspace === destination) return;
-
-    const stage = document.querySelector("#workspace-stage");
-    const outgoing = manual ? elements.presetWorkspace : elements.manualWorkspace;
-    const incoming = manual ? elements.manualWorkspace : elements.presetWorkspace;
-
-    state.activeWorkspace = destination;
-
-    // Keep the filmstrip available in the active workspace.
-    const filmstrip = document.querySelector(".filmstrip-section");
-    const manualColumn = document.querySelector(".manual-editor-column");
-    const presetPreview = document.querySelector(".preview-panel");
-
-    if (filmstrip && manualColumn && presetPreview) {
-      if (manual) {
-        manualColumn.appendChild(filmstrip);
-      } else {
-        presetPreview.insertAdjacentElement("afterend", filmstrip);
-      }
-    }
-
-    // Move the progress element itself before ordering it.
-    // insertBefore() throws if its reference node belongs to another parent.
-    const progress = elements.exportProgressWrap;
-    const manualExportArea = document.querySelector(".manual-sidebar-export");
-
-    if (progress && manualExportArea) {
-      if (manual) {
-        manualExportArea.appendChild(progress);
-        manualExportArea.insertBefore(
-          progress,
-          elements.manualExportBottom.nextElementSibling
-        );
-      } else {
-        elements.exportButton.parentElement.insertBefore(
-          progress,
-          elements.exportButton
-        );
-      }
-    }
-
-    elements.presetTab.classList.toggle("is-active", !manual);
-    elements.manualTab.classList.toggle("is-active", manual);
-    elements.presetTab.setAttribute("aria-selected", String(!manual));
-    elements.manualTab.setAttribute("aria-selected", String(manual));
-
-    // Reveal the destination while both workspaces share the same grid cell.
-    incoming.hidden = false;
-
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    const canAnimate = stage &&
-      typeof incoming.animate === "function" &&
-      typeof outgoing.animate === "function" &&
-      !reduceMotion;
-
-    if (canAnimate) {
-      stage.dataset.transitioning = "true";
-      elements.presetTab.disabled = true;
-      elements.manualTab.disabled = true;
-
-      const entering = incoming.animate(
-        [
-          { transform: "translateX(100%)", opacity: 0 },
-          { transform: "translateX(0)", opacity: 1 }
-        ],
-        {
-          duration: 380,
-          easing: "cubic-bezier(0.22, 0.75, 0.25, 1)"
-        }
-      );
-
-      const leaving = outgoing.animate(
-        [
-          { transform: "translateX(0)", opacity: 1 },
-          { transform: "translateX(-100%)", opacity: 0 }
-        ],
-        {
-          duration: 380,
-          easing: "cubic-bezier(0.22, 0.75, 0.25, 1)"
-        }
-      );
-
-      await Promise.all([
-        entering.finished.catch(() => {}),
-        leaving.finished.catch(() => {})
-      ]);
-
-      outgoing.hidden = true;
-      entering.cancel();
-      leaving.cancel();
-
-      stage.dataset.transitioning = "false";
-      elements.presetTab.disabled = false;
-      elements.manualTab.disabled = false;
-    } else {
-      outgoing.hidden = true;
-    }
-
-    if (manual) {
-      bindManualImageComparison();
-      requestManualPreview();
-    }
-  }
 
   function populateManualSelectors() {
     const oldCategory = elements.manualCategory.value;
@@ -953,13 +1270,9 @@
 
     state.manualPreviewTimer = window.setTimeout(async () => {
       try {
-        const result = await callApi(
-          "generate_manual_preview", presetName, adjustments
-        );
+        const result = await callApi("generate_manual_preview", presetName, adjustments);
         if (sequence !== state.manualPreviewSequence) return;
-        if (!result?.success) {
-          throw new Error(result?.error || "Manual preview failed.");
-        }
+        if (!result?.success) throw new Error(result?.error || "Manual preview failed.");
         elements.manualBefore.src = result.before;
         elements.manualAfter.src = result.after;
         setManualCompare(state.manualComparePosition ?? 50);
@@ -985,7 +1298,6 @@
     stage.dataset.dragBound = "true";
 
     let dragging = false;
-
     const updateFromPointer = (event) => {
       const rect = stage.getBoundingClientRect();
       if (!rect.width) return;
@@ -1000,11 +1312,9 @@
       updateFromPointer(event);
       event.preventDefault();
     });
-
     stage.addEventListener("pointermove", (event) => {
       if (dragging) updateFromPointer(event);
     });
-
     const stopDragging = () => { dragging = false; };
     stage.addEventListener("pointerup", stopDragging);
     stage.addEventListener("pointercancel", stopDragging);
@@ -1023,9 +1333,7 @@
         customName,
         customFolderName
       );
-      if (!result?.success) {
-        throw new Error(result?.error || "Could not start manual export.");
-      }
+      if (!result?.success) throw new Error(result?.error || "Could not start manual export.");
       state.manualExporting = true;
       showToast(result.message || "Manual export started.");
       startStatusPolling(true);
@@ -1035,8 +1343,39 @@
   }
 
   function bindEvents() {
-    elements.presetTab.addEventListener("click", () => setManualWorkspace("preset"));
-    elements.manualTab.addEventListener("click", () => setManualWorkspace("manual"));
+    elements.presetTab.addEventListener("click", () => switchWorkspace("preset"));
+    elements.manualTab.addEventListener("click", () => switchWorkspace("manual"));
+    elements.manageTab.addEventListener("click", () => switchWorkspace("manage"));
+
+    // Save Preset modal
+    elements.openSavePreset?.addEventListener("click", openSavePresetModal);
+    elements.closeSavePreset?.addEventListener("click", closeSavePresetModal);
+    elements.cancelSavePreset?.addEventListener("click", closeSavePresetModal);
+    elements.savePresetModal?.addEventListener("click", (event) => {
+      if (event.target === elements.savePresetModal) closeSavePresetModal();
+    });
+    elements.modalCreateFolderBtn?.addEventListener("click", async () => {
+      const created = await createUserFolderByName(elements.modalNewFolderName.value);
+      if (created) {
+        elements.modalNewFolderName.value = "";
+        populateSavePresetFolders(created);
+      }
+    });
+    elements.savePresetForm?.addEventListener("submit", handleSavePresetSubmit);
+
+    // Manage tab folder creation
+    elements.createFolderBtn?.addEventListener("click", async () => {
+      const created = await createUserFolderByName(elements.newFolderInput.value);
+      if (created) elements.newFolderInput.value = "";
+    });
+    elements.newFolderInput?.addEventListener("keydown", async (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const created = await createUserFolderByName(elements.newFolderInput.value);
+        if (created) elements.newFolderInput.value = "";
+      }
+    });
+
     elements.manualCategory.addEventListener("change", () => {
       const options = state.presets[elements.manualCategory.value] || [];
       populateManualSelectors();
@@ -1088,6 +1427,11 @@
     }, { passive: false });
 
     document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && elements.savePresetModal && !elements.savePresetModal.hidden) {
+        closeSavePresetModal();
+        return;
+      }
+
       const target = event.target;
       const tag = target?.tagName?.toLowerCase();
       const isInteractive = target?.isContentEditable
@@ -1111,7 +1455,6 @@
       }
     });
 
-    // PyWebView can expose native dropped paths on supported platforms.
     elements.stage.addEventListener("dragover", (event) => {
       event.preventDefault();
       elements.stage.classList.add("is-dragging");
@@ -1147,7 +1490,6 @@
     initialise();
   } else {
     window.addEventListener("pywebviewready", initialise, { once: true });
-    // If opened in a normal browser, keep the UI informative rather than failing silently.
     window.setTimeout(() => {
       if (!(window.pywebview && window.pywebview.api)) {
         setConnection(false, "Open this window from the Luma desktop app");
