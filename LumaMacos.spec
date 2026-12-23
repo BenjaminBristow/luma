@@ -7,7 +7,10 @@ from PyInstaller.utils.hooks import collect_all
 pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
 version = os.environ.get("LUMA_VERSION", pyproject["project"]["version"])
 
-datas = [('src/luma/app/web', 'luma/app/web')]
+datas = [
+    ('src/luma/app/web', 'luma/app/web'),
+    ('pyproject.toml', '.'),
+]
 binaries = []
 hiddenimports = []
 

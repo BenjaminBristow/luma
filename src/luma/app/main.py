@@ -10,6 +10,7 @@ import tempfile
 import threading
 from datetime import datetime
 from pathlib import Path
+import tomllib
 
 import webview
 from PIL import Image, ImageOps
@@ -129,6 +130,9 @@ class LumaAPI:
     # ---------------------------------------------------------
     # User Presets Persistence (~/Pictures/Luma/user_presets.json)
     # ---------------------------------------------------------
+
+    def get_version(self) -> str:
+        return get_app_version()
 
     def _load_user_presets(self) -> dict:
         default_data = {"folders": [], "presets": {}}
@@ -1068,6 +1072,11 @@ class LumaAPI:
         except Exception as error:
             return {"success": False, "error": str(error)}
 
+
+def get_app_version() -> str:
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[3]))
+    data = tomllib.loads((base / "pyproject.toml").read_text(encoding="utf-8"))
+    return data["project"]["version"]
 
 def main():
     api = LumaAPI()

@@ -512,6 +512,10 @@
   async function initialise() {
     try {
       setConnection(true, "Connected to Luma engine");
+      const version = await callApi("get_version");
+      const versionEl = document.getElementById("app-version");
+      if (versionEl && version) versionEl.textContent = `v${version}`;
+
       const initial = await callApi("get_initial_state");
       hydrateFromInitialState(initial);
       if (elements.manualPreset.value) {

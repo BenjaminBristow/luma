@@ -1,7 +1,10 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('src/luma/app/web', 'luma/app/web')]
+datas = [
+    ('src/luma/app/web', 'luma/app/web'),
+    ('pyproject.toml', '.'),
+]
 binaries = []
 hiddenimports = []
 
