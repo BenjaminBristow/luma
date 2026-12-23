@@ -47,8 +47,10 @@
     presetTab: $("#preset-tab"),
     manualTab: $("#manual-tab"),
     manageTab: $("#manage-tab"),
+    helpTab: $("#help-tab"),
     manualWorkspace: $("#manual-workspace"),
     manageWorkspace: $("#manage-workspace"),
+    helpWorkspace: $("#help-workspace"),
     presetWorkspace: $(".workspace-grid"),
     presetControls: $(".preset-controls"),
     toolbarSeparator: $(".toolbar-separator"),
@@ -101,6 +103,10 @@
     createFolderBtn: $("#create-folder-btn"),
     manageFoldersGrid: $("#manage-folders-grid"),
     userPresetsPathBanner: $("#user-presets-path-banner"),
+    // Help live paths
+    helpLiveInput: $("#help-live-input"),
+    helpLiveOutput: $("#help-live-output"),
+    helpLivePresets: $("#help-live-presets"),
   };
 
   const state = {
@@ -204,6 +210,20 @@
     return matchingCategory || state.categories[0] || "";
   }
 
+  function updateHelpPaths() {
+    if (elements.helpLiveInput) {
+      elements.helpLiveInput.textContent = state.inputFolder?.path || "Not selected";
+    }
+    if (elements.helpLiveOutput) {
+      elements.helpLiveOutput.textContent = state.selectedExportFolder.trim()
+        || state.defaultOutputFolder
+        || "Default (Luma_Output/)";
+    }
+    if (elements.helpLivePresets) {
+      elements.helpLivePresets.textContent = state.userPresetsPath || "Pictures/Luma/user_presets.json";
+    }
+  }
+
   function applyPresetsPayload(payload) {
     if (!payload) return;
     if (Array.isArray(payload.categories)) state.categories = payload.categories;
@@ -216,6 +236,7 @@
     populateManualSelectors();
     renderManageWorkspace();
     populateSavePresetFolders();
+    updateHelpPaths();
   }
 
   function syncExportInputs() {
@@ -243,6 +264,7 @@
     elements.exportPathHints.forEach((hint) => {
       hint.textContent = `Saving to: ${previewPath}`;
     });
+    updateHelpPaths();
   }
 
   function getExportOptions() {
@@ -318,6 +340,7 @@
       : "Your input folder, all in one place";
     elements.exportButton.disabled = count === 0 || !state.selectedPreset || state.processing;
     elements.clearPhotos.disabled = count === 0 || state.processing;
+    updateHelpPaths();
   }
 
   function renderFilmstrip() {
@@ -533,14 +556,15 @@
   }
 
   // ---------------------------------------------------------
-  // Workspace Switching (Preset editor / Fine Tune / Presets & folders)
+  // Workspace Switching (Preset editor / Fine Tune / Presets & folders / Help)
   // ---------------------------------------------------------
 
-  const tabOrder = ["preset", "manual", "manage"];
+  const tabOrder = ["preset", "manual", "manage", "help"];
 
   function workspaceElementFor(name) {
     if (name === "manual") return elements.manualWorkspace;
     if (name === "manage") return elements.manageWorkspace;
+    if (name === "help") return elements.helpWorkspace;
     return elements.presetWorkspace;
   }
 
@@ -580,9 +604,11 @@
     elements.presetTab.classList.toggle("is-active", destination === "preset");
     elements.manualTab.classList.toggle("is-active", destination === "manual");
     elements.manageTab.classList.toggle("is-active", destination === "manage");
+    elements.helpTab.classList.toggle("is-active", destination === "help");
     elements.presetTab.setAttribute("aria-selected", String(destination === "preset"));
     elements.manualTab.setAttribute("aria-selected", String(destination === "manual"));
     elements.manageTab.setAttribute("aria-selected", String(destination === "manage"));
+    elements.helpTab.setAttribute("aria-selected", String(destination === "help"));
 
     incoming.hidden = false;
 
@@ -598,6 +624,7 @@
       elements.presetTab.disabled = true;
       elements.manualTab.disabled = true;
       elements.manageTab.disabled = true;
+      elements.helpTab.disabled = true;
 
       const enterFrom = movingForward ? "translateX(100%)" : "translateX(-100%)";
       const leaveTo = movingForward ? "translateX(-100%)" : "translateX(100%)";
@@ -623,6 +650,7 @@
       elements.presetTab.disabled = false;
       elements.manualTab.disabled = false;
       elements.manageTab.disabled = false;
+      elements.helpTab.disabled = false;
     } else {
       outgoing.hidden = true;
     }
@@ -632,6 +660,8 @@
       requestManualPreview();
     } else if (destination === "manage") {
       renderManageWorkspace();
+    } else if (destination === "help") {
+      updateHelpPaths();
     }
   }
 
@@ -1350,6 +1380,7 @@
     elements.presetTab.addEventListener("click", () => switchWorkspace("preset"));
     elements.manualTab.addEventListener("click", () => switchWorkspace("manual"));
     elements.manageTab.addEventListener("click", () => switchWorkspace("manage"));
+    elements.helpTab.addEventListener("click", () => switchWorkspace("help"));
 
     // Save Preset modal
     elements.openSavePreset?.addEventListener("click", openSavePresetModal);

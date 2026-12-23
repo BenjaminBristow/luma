@@ -87,6 +87,7 @@
         <button class="workspace-tab is-active" id="preset-tab" type="button" aria-selected="true">Preset editor</button>
         <button class="workspace-tab" id="manual-tab" type="button" aria-selected="false">Fine Tune</button>
         <button class="workspace-tab" id="manage-tab" type="button" aria-selected="false">Presets & folders</button>
+        <button class="workspace-tab workspace-tab-help" id="help-tab" type="button" aria-selected="false">? Help</button>
       </nav>
 
       <div class="workspace-stage" id="workspace-stage">
@@ -364,6 +365,97 @@
           <p class="storage-path-banner" id="user-presets-path-banner">Stored locally at: Pictures/Luma/user_presets.json</p>
 
           <div class="manage-folders-grid" id="manage-folders-grid"></div>
+        </section>
+
+        <section class="help-workspace" id="help-workspace" hidden>
+          <div class="help-heading">
+            <div>
+              <p class="eyebrow-small">GUIDE & STORAGE</p>
+              <h2>Help & <span>how it works.</span></h2>
+              <p>Everything in Luma runs 100% locally on your machine — no photos or settings are ever uploaded.</p>
+            </div>
+          </div>
+
+          <div class="help-grid">
+            <section class="help-card panel">
+              <p class="eyebrow-small">QUICK START</p>
+              <h3>How Luma works</h3>
+              <ol class="help-steps">
+                <li>Add photos using <strong>+ Add photos</strong>, clicking <strong>Input folder</strong>, or dragging images straight onto the preview canvas.</li>
+                <li>Pick a category and preset from the top bar dropdowns.</li>
+                <li>Drag the <strong>Before / after</strong> slider to compare the original photo with the edited look.</li>
+                <li>Click <strong>Export photos</strong> to process the entire batch into a new folder without overwriting your originals.</li>
+              </ol>
+            </section>
+
+            <section class="help-card panel">
+              <p class="eyebrow-small">NAVIGATION</p>
+              <h3>What each tab does</h3>
+              <ul class="help-list">
+                <li><strong>Preset editor:</strong> Your main workspace — select a look, preview before/after comparisons, and batch-export photos.</li>
+                <li><strong>Fine Tune:</strong> Start from any preset and tweak exposure, contrast, warmth, colour grading, grain, and more with sliders.</li>
+                <li><strong>Presets & folders:</strong> Create custom folders, save your Fine Tune edits, and drag presets between folders to organise them.</li>
+                <li><strong>? Help:</strong> This guide, default folder locations for macOS and Windows, and where Luma stores your data locally.</li>
+              </ul>
+            </section>
+
+            <section class="help-card panel help-card-wide">
+              <p class="eyebrow-small">FILE LOCATIONS</p>
+              <h3>Where your folders & data are stored</h3>
+              <p class="help-note">Default paths differ between macOS and Windows. Replace <code>username</code> with your computer's account name.</p>
+
+              <div class="help-paths-list">
+                <div class="help-path-row">
+                  <div class="help-path-meta">
+                    <strong>Input folder</strong>
+                    <span>Where Luma loads photos from by default</span>
+                  </div>
+                  <div class="help-path-values">
+                    <div><span class="os-badge">macOS</span><code>/Users/username/Pictures/Luma/Luma_input</code></div>
+                    <div><span class="os-badge">Windows</span><code>C:\Users\username\Pictures\Luma\Luma_input</code></div>
+                  </div>
+                </div>
+
+                <div class="help-path-row">
+                  <div class="help-path-meta">
+                    <strong>Output folder</strong>
+                    <span>Where exported batches are saved</span>
+                  </div>
+                  <div class="help-path-values">
+                    <div><span class="os-badge">macOS</span><code>/Users/username/Pictures/Luma/Luma_Output</code></div>
+                    <div><span class="os-badge">Windows</span><code>C:\Users\username\Pictures\Luma\Luma_Output</code></div>
+                  </div>
+                </div>
+
+                <div class="help-path-row">
+                  <div class="help-path-meta">
+                    <strong>Custom presets & folders</strong>
+                    <span>Saved locally outside the app so updates won't erase them</span>
+                  </div>
+                  <div class="help-path-values">
+                    <div><span class="os-badge">macOS</span><code>/Users/username/Pictures/Luma/user_presets.json</code></div>
+                    <div><span class="os-badge">Windows</span><code>C:\Users\username\Pictures\Luma\user_presets.json</code></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="help-live-strip">
+                <div><span>Active input:</span> <code id="help-live-input">Not selected</code></div>
+                <div><span>Active output:</span> <code id="help-live-output">Default (Luma_Output/)</code></div>
+                <div><span>Local presets:</span> <code id="help-live-presets">Pictures/Luma/user_presets.json</code></div>
+              </div>
+            </section>
+
+            <section class="help-card panel help-card-wide">
+              <p class="eyebrow-small">CUSTOMISATION</p>
+              <h3>How to change folder locations</h3>
+              <ul class="help-list">
+                <li><strong>Change Input folder:</strong> Click the <strong>Input folder</strong> button in the top toolbar and select any folder on your computer. Click the refresh icon beside it whenever you add new photos to that folder.</li>
+                <li><strong>Change Output folder:</strong> Open <strong>Advanced settings</strong> under the <strong>Export photos</strong> button (in either <em>Preset editor</em> or <em>Fine Tune</em>), then click <strong>Browse</strong> next to <em>Output folder</em>. You can also set a custom subfolder name or filename prefix.</li>
+                <li><strong>Reset to default output:</strong> Click the <strong>×</strong> button beside the output folder path inside <strong>Advanced settings</strong> to return to the default <code>Luma_Output</code> folder.</li>
+              </ul>
+            </section>
+          </div>
         </section>
       </div>
 
