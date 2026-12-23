@@ -68,7 +68,7 @@ coll = COLLECT(
 app = BUNDLE(
     coll,
     name='Luma.app',
-    icon=None,
+    icon='src/luma/app/web/assets/icon.icns',
     bundle_identifier='com.benjaminbristow.luma',
     info_plist={
         'CFBundleShortVersionString': version,

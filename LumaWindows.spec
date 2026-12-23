@@ -37,6 +37,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name='Luma',
+    icon='src/luma/app/web/assets/icon.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
