@@ -68,7 +68,7 @@ def apply_colour_grading(
         (maximum == red)
         & non_zero
     )
-
+    
     green_dominant = (
         (maximum == green)
         & non_zero

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -148,6 +150,35 @@ class LumaAPI:
             / "settings.json"
         )
 
+    def _sanitize_name(self, name: str | None) -> str:
+        if not name:
+            return ""
+        # Strip characters that are invalid on macOS/Windows filesystems
+        return re.sub(r'[<>:"/\\|?*]', "", name).strip()
+
+    def select_output_folder(self):
+        """Open a native folder picker for choosing a custom export location."""
+        if self.window is None:
+            return None
+
+        start_dir = (
+            self.last_output_folder
+            if (self.last_output_folder and self.last_output_folder.exists())
+            else self.output_folder
+        )
+
+        result = self.window.create_file_dialog(
+            webview.FOLDER_DIALOG,
+            directory=str(start_dir),
+        )
+
+        if not result:
+            return None
+
+        folder = Path(result[0]).expanduser().resolve()
+        folder.mkdir(parents=True, exist_ok=True)
+        return str(folder)
+
     def _load_saved_input_folder(self) -> Path:
 
         try:
@@ -266,6 +297,7 @@ class LumaAPI:
                 "name": self.input_folder.name,
                 "path": str(self.input_folder),
             },
+            "output_folder": str(self.output_folder),
             "photos": [
                 {
                     "path": str(path),
@@ -306,11 +338,6 @@ class LumaAPI:
             self.input_folder
         )
 
-        folder_set = {
-            path.resolve()
-            for path in folder_images
-        }
-
         existing_external = []
 
         for path in self.photo_paths:
@@ -327,7 +354,6 @@ class LumaAPI:
                 ValueError,
             ):
                 inside_folder = False
-                resolved = path
 
             if not inside_folder and path.exists():
                 existing_external.append(path)
@@ -663,37 +689,50 @@ class LumaAPI:
         self,
         count: int,
         preset_name: str,
+        custom_output_dir: str | None = None,
+        custom_folder_name: str | None = None,
     ) -> Path:
-
-        timestamp = datetime.now().strftime(
-            "%H-%M_%d-%m-%y"
+        base_dir = (
+            Path(custom_output_dir).expanduser().resolve()
+            if (custom_output_dir and custom_output_dir.strip())
+            else self.output_folder
         )
+        base_dir.mkdir(parents=True, exist_ok=True)
 
-        folder_name = (
-            f"{count}_{preset_name}_images_{timestamp}"
-        )
+        cleaned_folder = self._sanitize_name(custom_folder_name)
 
-        output_folder = (
-            self.output_folder / folder_name
-        )
+        if cleaned_folder:
+            folder_name = cleaned_folder
+        else:
+            timestamp = datetime.now().strftime("%H-%M_%d-%m-%y")
+            folder_name = f"{count}_{preset_name}_images_{timestamp}"
+
+        output_folder = base_dir / folder_name
 
         counter = 2
-
         while output_folder.exists():
-
-            output_folder = (
-                self.output_folder
-                / f"{folder_name}_{counter}"
-            )
-
+            output_folder = base_dir / f"{folder_name}_{counter}"
             counter += 1
 
-        output_folder.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
-
+        output_folder.mkdir(parents=True, exist_ok=True)
         return output_folder
+
+    def _build_output_filename(
+        self,
+        input_path: Path,
+        custom_name: str | None,
+        index: int,
+        total: int,
+    ) -> str:
+        cleaned = self._sanitize_name(custom_name)
+        if not cleaned:
+            return input_path.name
+
+        ext = input_path.suffix
+        if total == 1:
+            return f"{cleaned}{ext}"
+
+        return f"{cleaned}_{index:03d}{ext}"
 
     def _get_unique_output_path(
         self,
@@ -724,7 +763,12 @@ class LumaAPI:
 
             counter += 1
 
-    def process_photos(self):
+    def process_photos(
+        self,
+        custom_output_dir=None,
+        custom_name=None,
+        custom_folder_name=None,
+    ):
 
         if self.processing:
             return {
@@ -771,54 +815,45 @@ class LumaAPI:
 
         thread = threading.Thread(
             target=self._process_worker,
-            args=(photos, preset),
+            args=(photos, preset, custom_output_dir, custom_name, custom_folder_name),
             daemon=True,
         )
-
         thread.start()
-
-        return {
-            "success": True,
-        }
+        return {"success": True}
 
     def _process_worker(
         self,
         photos,
         preset,
+        custom_output_dir=None,
+        custom_name=None,
+        custom_folder_name=None,
     ):
-
         total = len(photos)
-
         successful = 0
         failed = 0
 
         output_folder = self._create_output_folder(
             total,
             preset.name,
+            custom_output_dir=custom_output_dir,
+            custom_folder_name=custom_folder_name,
         )
 
-        for index, input_path in enumerate(
-            photos,
-            start=1,
-        ):
-
+        for index, input_path in enumerate(photos, start=1):
             try:
-
-                output_path = (
-                    self._get_unique_output_path(
-                        output_folder,
-                        input_path.name,
-                    )
-                )
-
-                process_image(
+                filename = self._build_output_filename(
                     input_path,
-                    output_path,
-                    preset.settings,
+                    custom_name,
+                    index,
+                    total,
                 )
-
+                output_path = self._get_unique_output_path(
+                    output_folder,
+                    filename,
+                )
+                process_image(input_path, output_path, preset.settings)
                 successful += 1
-
             except Exception:
                 failed += 1
 
@@ -853,6 +888,298 @@ class LumaAPI:
                 else
                 f"Finished — {successful} succeeded, "
                 f"{failed} failed."
+            ),
+            "successful": successful,
+            "failed": failed,
+            "output_folder": str(output_folder),
+        }
+
+    # ---------------------------------------------------------
+    # Manual Edit
+    # ---------------------------------------------------------
+
+    def get_manual_preset_settings(self, preset_name):
+        """Return a copy of the selected preset settings for Manual Edit."""
+        preset = get_preset_by_name(preset_name)
+        if preset is None:
+            return {"success": False, "error": "Preset not found."}
+        return {
+            "success": True,
+            "name": preset.name,
+            "settings": dict(preset.settings),
+        }
+
+    def _build_manual_settings(self, preset_name, adjustments):
+        """Build independent settings from a preset and manual edits."""
+        preset = get_preset_by_name(preset_name)
+
+        if preset is None:
+            raise ValueError("Preset not found.")
+
+        if not isinstance(adjustments, dict):
+            raise ValueError("Manual adjustments must be an object.")
+
+        settings = dict(preset.settings)
+        settings["colour_grading"] = dict(
+            preset.settings.get("colour_grading", {})
+        )
+
+        ranges = {
+            "contrast": (-100, 100),
+            "saturation": (-100, 100),
+            "highlights": (-100, 100),
+            "shadows": (-100, 100),
+            "warmth": (-100, 100),
+            "exposure": (-100, 100),
+            "hue_shift": (-180, 180),
+            "fade": (0, 100),
+            "sepia": (0, 100),
+            "blur": (0, 100),
+            "sharpen": (0, 100),
+            "grain": (0, 100),
+            "vignette": (-100, 100),
+        }
+
+        for key, (minimum, maximum) in ranges.items():
+            if key not in adjustments:
+                continue
+
+            value = adjustments[key]
+
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                raise ValueError(f"Invalid value for {key}.")
+
+            settings[key] = max(
+                minimum,
+                min(maximum, value),
+            )
+
+        colour_keys = {
+            "red", "orange", "yellow", "green",
+            "cyan", "blue", "purple", "magenta",
+        }
+
+        colours = adjustments.get("colour_grading", {})
+
+        if not isinstance(colours, dict):
+            raise ValueError(
+                "Colour grading adjustments must be an object."
+            )
+
+        for colour in colour_keys:
+            if colour not in colours:
+                continue
+
+            value = colours[colour]
+
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                raise ValueError(
+                    f"Invalid value for {colour} colour grading."
+                )
+
+            settings["colour_grading"][colour] = max(
+                -100,
+                min(100, value),
+            )
+
+        return preset, settings
+
+    def generate_manual_preview(self, preset_name, adjustments):
+        """Generate a real Python-processed Manual Edit preview."""
+        if not self.photo_paths:
+            return {
+                "success": False,
+                "error": "No photos selected.",
+            }
+
+        if not (
+            0 <= self.selected_photo_index < len(self.photo_paths)
+        ):
+            self.selected_photo_index = 0
+
+        try:
+            _, settings = self._build_manual_settings(
+                preset_name,
+                adjustments,
+            )
+
+            input_path = self.photo_paths[
+                self.selected_photo_index
+            ]
+
+            self.preview_token += 1
+            token = self.preview_token
+
+            output_path = (
+                self.preview_directory
+                / f"manual_preview_{token}.jpg"
+            )
+
+            process_image(
+                input_path,
+                output_path,
+                settings,
+            )
+
+            with Image.open(output_path) as image:
+                image = ImageOps.exif_transpose(
+                    image
+                ).convert("RGB")
+
+                image.save(
+                    output_path,
+                    "JPEG",
+                    quality=92,
+                )
+
+            return {
+                "success": True,
+                "token": token,
+                "before": self._image_to_uri(input_path),
+                "after": self._image_to_uri(output_path),
+            }
+
+        except Exception as error:
+            return {
+                "success": False,
+                "error": str(error),
+            }
+
+    def process_manual_photos(
+        self,
+        preset_name,
+        adjustments,
+        custom_output_dir=None,
+        custom_name=None,
+        custom_folder_name=None,
+    ):
+        """Start a separate Manual Edit export."""
+        if self.processing:
+            return {
+                "success": False,
+                "error": "Already processing.",
+            }
+
+        if not self.photo_paths:
+            return {
+                "success": False,
+                "error": "No photos selected.",
+            }
+
+        try:
+            preset, settings = self._build_manual_settings(
+                preset_name,
+                adjustments,
+            )
+        except Exception as error:
+            return {
+                "success": False,
+                "error": str(error),
+            }
+
+        photos = list(self.photo_paths)
+
+        # Capture a separate settings snapshot for this export.
+        settings = dict(settings)
+        settings["colour_grading"] = dict(
+            settings.get("colour_grading", {})
+        )
+
+        self.processing = True
+        self.processing_status = {
+            "processing": True,
+            "progress": 0.0,
+            "current": 0,
+            "total": len(photos),
+            "status": "Preparing manual edits...",
+            "successful": 0,
+            "failed": 0,
+            "output_folder": None,
+        }
+
+        thread = threading.Thread(
+            target=self._manual_process_worker,
+            args=(photos, preset.name, settings, custom_output_dir, custom_name, custom_folder_name),
+            daemon=True,
+        )
+        thread.start()
+
+        return {"success": True}
+
+    def _manual_process_worker(
+        self,
+        photos,
+        preset_name,
+        settings,
+        custom_output_dir=None,
+        custom_name=None,
+        custom_folder_name=None,
+    ):
+        total = len(photos)
+        successful = 0
+        failed = 0
+
+        output_folder = self._create_output_folder(
+            total,
+            f"{preset_name}_manual",
+            custom_output_dir=custom_output_dir,
+            custom_folder_name=custom_folder_name,
+        )
+
+        for index, input_path in enumerate(photos, start=1):
+            try:
+                filename = self._build_output_filename(
+                    input_path,
+                    custom_name,
+                    index,
+                    total,
+                )
+                output_path = self._get_unique_output_path(
+                    output_folder,
+                    filename,
+                )
+                process_image(input_path, output_path, settings)
+                successful += 1
+            except Exception:
+                failed += 1
+
+            self.processing_status = {
+                "processing": True,
+                "progress": index / total,
+                "current": index,
+                "total": total,
+                "status": (
+                    f"Exporting manual edits: {index} of {total}..."
+                ),
+                "successful": successful,
+                "failed": failed,
+                "output_folder": str(output_folder),
+            }
+
+        self.processing = False
+        self.last_output_folder = output_folder
+
+        self.processing_status = {
+            "processing": False,
+            "progress": 1.0,
+            "current": total,
+            "total": total,
+            "status": (
+                f"Finished — {successful} photo"
+                f"{'s' if successful != 1 else ''} edited successfully."
+                if failed == 0
+                else (
+                    f"Finished — {successful} succeeded, "
+                    f"{failed} failed."
+                )
             ),
             "successful": successful,
             "failed": failed,
@@ -946,4 +1273,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

@@ -83,6 +83,14 @@
         </div>
       </section>
 
+      <nav class="workspace-tabs" aria-label="Editing workspace">
+        <button class="workspace-tab is-active" id="preset-tab"
+                type="button" aria-selected="true">Preset editor</button>
+        <button class="workspace-tab" id="manual-tab"
+                type="button" aria-selected="false">Fine Tune</button>
+      </nav>
+
+      <div class="workspace-stage" id="workspace-stage">
       <section class="workspace-grid">
         <div class="editor-column">
           <section class="preview-panel panel">
@@ -201,14 +209,55 @@
             </div>
             <h3>Make it official.</h3>
             <p>Apply this look to every photo in your selection and save the finished set.</p>
+
             <div class="export-progress" id="export-progress-wrap" hidden>
               <div class="progress-label"><span id="export-status">Preparing export…</span><strong id="export-percent">0%</strong></div>
               <div class="progress-track"><span id="export-progress-bar"></span></div>
             </div>
+
             <button class="button button-export" id="export-photos" type="button" disabled>
               <span>Export photos</span>
               <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </button>
+
+            <details class="advanced-settings">
+              <summary>Advanced settings</summary>
+              <div class="export-options">
+                <div class="export-field">
+                  <label for="preset-export-folder-input">Output folder</label>
+                  <div class="export-folder-row">
+                    <input
+                      id="preset-export-folder-input"
+                      type="text"
+                      placeholder="Default (Luma_Output/)"
+                      readonly
+                    >
+                    <button class="button button-secondary" id="preset-choose-export-folder" type="button">Browse</button>
+                    <button class="icon-button" id="preset-clear-export-folder" type="button" title="Reset to default folder" aria-label="Reset output folder">×</button>
+                  </div>
+                  <p class="export-path-hint" id="preset-export-path-hint">Saving to: Default (Luma_Output/)</p>
+                </div>
+
+                <div class="export-field">
+                  <label for="preset-export-folder-name-input">Folder name</label>
+                  <input
+                    id="preset-export-folder-name-input"
+                    type="text"
+                    placeholder="Auto-generated folder name"
+                  >
+                </div>
+
+                <div class="export-field">
+                  <label for="preset-export-name-input">Filename / prefix</label>
+                  <input
+                    id="preset-export-name-input"
+                    type="text"
+                    placeholder="Keep original filenames"
+                  >
+                </div>
+              </div>
+            </details>
+
             <button class="open-output-button" id="open-output" type="button">
               Open export folder <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>
             </button>
@@ -220,6 +269,106 @@
           </div>
         </aside>
       </section>
+
+      <section class="manual-workspace" id="manual-workspace" hidden>
+        <div class="manual-heading">
+          <div>
+            <p class="eyebrow-small">YOUR EDIT, YOUR WAY</p>
+            <h2>Manual <span>edit.</span></h2>
+            <p>Start with any preset, then fine-tune every adjustment.</p>
+          </div>
+        </div>
+
+        <div class="manual-layout">
+          <div class="manual-editor-column">
+          <section class="manual-preview-panel panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow-small">LIVE COMPARISON</p>
+                <h2>Before <span class="heading-slash">/</span> after</h2>
+              </div>
+              <span class="render-status" id="manual-preview-status">Waiting for a photo</span>
+            </div>
+            <div class="manual-preview-stage" id="manual-preview-stage">
+              <div class="manual-preview-empty" id="manual-preview-empty">
+                Choose an input folder or add photos to begin.
+              </div>
+              <img id="manual-before" class="manual-image" alt="Original photograph">
+              <img id="manual-after" class="manual-image manual-after" alt="Edited photograph">
+              <div class="manual-divider" id="manual-divider" aria-hidden="true"><span>↔</span></div>
+              <span class="manual-image-label manual-original-label">ORIGINAL</span>
+              <span class="manual-image-label manual-edited-label">EDITED</span>
+            </div>
+            <p class="manual-photo-caption" id="manual-photo-name">No image selected</p>
+          </section>
+          </div>
+
+          <aside class="manual-sidebar">
+            <section class="manual-adjustments-panel panel">
+              <div class="manual-selectors">
+                <p class="eyebrow-small">START WITH A PRESET</p>
+                <label for="manual-category">Category</label>
+                <select id="manual-category"></select>
+                <label for="manual-preset">Preset</label>
+                <select id="manual-preset"></select>
+                <p class="manual-help">Changing the preset resets these adjustments to its original settings.</p>
+              </div>
+              <div id="manual-sliders"></div>
+            </section>
+
+            <section class="manual-sidebar-export panel">
+              <p class="eyebrow-small">EXPORT</p>
+              <h3>Export photos</h3>
+
+              <button class="button button-primary" id="manual-export-bottom" type="button" disabled>
+                Export photos
+              </button>
+
+              <details class="advanced-settings">
+                <summary>Advanced settings</summary>
+                <div class="export-options">
+                  <div class="export-field">
+                    <label for="export-folder-input">Output folder</label>
+                    <div class="export-folder-row">
+                      <input
+                        id="export-folder-input"
+                        type="text"
+                        placeholder="Default (Luma_Output/)"
+                        readonly
+                      >
+                      <button class="button button-secondary" id="choose-export-folder" type="button">Browse</button>
+                      <button class="icon-button" id="clear-export-folder" type="button" title="Reset to default folder" aria-label="Reset output folder">×</button>
+                    </div>
+                    <p class="export-path-hint" id="export-path-hint">Saving to: Default (Luma_Output/)</p>
+                  </div>
+
+                  <div class="export-field">
+                    <label for="export-folder-name-input">Folder name</label>
+                    <input
+                      id="export-folder-name-input"
+                      type="text"
+                      placeholder="Auto-generated folder name"
+                    >
+                  </div>
+
+                  <div class="export-field">
+                    <label for="export-name-input">Filename / prefix</label>
+                    <input
+                      id="export-name-input"
+                      type="text"
+                      placeholder="Keep original filenames"
+                    >
+                  </div>
+                </div>
+              </details>
+
+              <p>Exports the full batch with the selected preset and your adjustments.</p>
+            </section>
+          </aside>
+
+        </div>
+      </section>
+      </div>
 
       <footer class="app-footer">
         <span><span class="footer-brand-dot"></span> LUMA PHOTO STUDIO <span class="footer-version">V2.0</span></span>
